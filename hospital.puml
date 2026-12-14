@@ -1,0 +1,147 @@
+@startuml "hospital"
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 200
+
+interface Billable {
+  +calculateBill(): float
+}
+
+abstract class Person {
+  -id: String
+  -name: String
+  +getId(): String
+  +getName(): String
+}
+
+abstract class Patient {
+  {static} #CONSULTATION_FEE: float
+  {static} #DAILY_RATE: float
+  {static} #EMERGENCY_FEE: float
+  -treatmentCost: float
+  -level: String
+  +assign(p: HealthcareProfessional)
+  +getAssignedStaff(): List<HealthcareProfessional>
+  +getTreatmentCost(): float
+  +getLevel(): String
+  +applyDiscount(): float
+  +getStaffSummary(): String
+  +getAdmission(): AdmissionRecord
+  +displayAdmissionInfo(): String
+  {abstract} +getCategory(): String
+  {abstract} +displayInfo(): String
+}
+
+class Outpatient {
+  +calculateBill(): float
+  +getCategory(): String
+  +displayInfo(): String
+}
+
+class Inpatient {
+  {static} -TRANSFER_DISCOUNT: float
+  -daysAdmitted: int
+  -transferredFromEmergency: boolean
+  {static} +transferFromEmergency(...): Inpatient
+  -dailyRateCharge(): float
+  +calculateBill(): float
+  +getCategory(): String
+  +displayInfo(): String
+}
+
+class EmergencyPatient {
+  -hoursAdmitted: int
+  +getE_surcharge(): float
+  +calculateBill(): float
+  +getCategory(): String
+  +displayInfo(): String
+}
+
+abstract class HealthcareProfessional {
+  +addPatient(p: Patient)
+  +getAssignedPatients(): List<Patient>
+  +getPatientSummary(): String
+  {abstract} +getRole(): String
+  {abstract} +displayInfo(): String
+}
+
+class Doctor {
+  -specialty: String
+  +getSpecialty(): String
+  +getRole(): String
+  +displayInfo(): String
+}
+
+class Nurse {
+  -ward: String
+  +getWard(): String
+  +getRole(): String
+  +displayInfo(): String
+}
+
+class AdmissionRecord {
+  -admittedAt: LocalDateTime
+  -ailment: String
+  +getAdmittedAt(): LocalDateTime
+  +getAilment(): String
+  +toString(): String
+}
+
+class HospitalService {
+  -patientCounter: int
+  -doctorCounter: int
+  -nurseCounter: int
+  +registerOutpatient(...): Outpatient
+  +registerInpatient(...): Inpatient
+  +registerEmergencyPatient(...): Patient
+  +registerDoctor(...): Doctor
+  +registerNurse(...): Nurse
+  +findPatient(id: String): Patient
+  +findProfessional(id: String): HealthcareProfessional
+  +assignProfessional(patientId: String, professionalId: String)
+  +displayAllPatients()
+  +displayAssignments()
+  +displayStaffWorkload()
+  +displayAdmissions()
+  +generateSummary(): String
+}
+
+class HospitalApplication {
+  {static} +main(args: String[])
+}
+
+' ---- Inheritance ----
+Person <|-- Patient
+Person <|-- HealthcareProfessional
+Patient <|-- Outpatient
+Patient <|-- Inpatient
+Patient <|-- EmergencyPatient
+HealthcareProfessional <|-- Doctor
+HealthcareProfessional <|-- Nurse
+
+' ---- Interface realization ----
+Billable <|.. Patient
+
+' ---- Composition / association ----
+Patient "1" *-- "1" AdmissionRecord : has
+Patient "0..*" -- "0..*" HealthcareProfessional : assigned to
+
+' ---- Service relationships ----
+HospitalService o-- "0..*" Patient : manages
+HospitalService o-- "0..*" HealthcareProfessional : manages
+HospitalService ..> Outpatient : creates
+HospitalService ..> Inpatient : creates
+HospitalService ..> EmergencyPatient : creates
+HospitalApplication ..> HospitalService : uses
+
+note right of Patient
+  calculateBill() is implemented differently
+  in each subclass (polymorphic billing)
+end note
+
+note bottom of Inpatient
+  Also created by HospitalService when an
+  emergency stay exceeds 24 hours
+  (35% discount on the daily rate)
+end note
+@enduml
